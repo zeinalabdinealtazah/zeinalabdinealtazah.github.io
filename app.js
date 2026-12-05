@@ -43,7 +43,7 @@ const AR = {
 
     'work.label': 'أعمال مختارة',
     'work.kicker': 'كيف أبني · 2021 — 2026',
-    'work.name': 'تطبيقات ذكاء اصطناعي متكاملة',
+    'work.name': 'تطبيقات ذكية',
     'work.role': 'الدور',
     'work.roleVal': 'مطوّر Full-stack',
     'work.period': 'الفترة',
