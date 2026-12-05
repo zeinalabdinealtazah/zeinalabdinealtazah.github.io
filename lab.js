@@ -217,255 +217,149 @@ const assistant = (() => {
 })();
 
 /* =========================================================
-   2. Hands-free capture — MediaPipe face landmarks, on-device
+   2. Bilingual VAT invoice — UAE 5% VAT, live totals (sample data)
    ========================================================= */
-const capture = (() => {
-    const VER = '0.10.14';
-    let stream, raf, landmarker, alive = false;
-    const stop = () => { alive = false; cancelAnimationFrame(raf); stream?.getTracks().forEach(t => t.stop()); stream = null; };
+const invoice = (() => {
+    const st = {
+        vat: true,
+        disc: 0,
+        rows: [
+            { en: 'Website design & build', ar: 'تصميم وبناء موقع', q: 1, p: 6500 },
+            { en: 'Arabic / English content setup', ar: 'إعداد المحتوى بالعربية والإنجليزية', q: 1, p: 1200 },
+            { en: 'Hosting & maintenance (months)', ar: 'استضافة وصيانة (أشهر)', q: 12, p: 150 },
+        ],
+    };
+    const num = () => 'INV-' + dubaiNow().getFullYear() + '-0' + (140 + st.rows.length);
     return {
-        file: 'capture.ts',
-        title: () => tx('Hands-free capture', 'التصوير بدون لمس'),
+        file: 'invoice.ts',
+        title: () => tx('Bilingual VAT invoice', 'فاتورة ضريبية ثنائية اللغة'),
         mount(body) {
             body.innerHTML = `
-            <div class="x-cam">
-                <section class="cam">
-                    <div class="cam-stage">
-                        <video playsinline muted></video><canvas class="cam-ov"></canvas>
-                        <svg class="cam-brk" viewBox="0 0 100 75" preserveAspectRatio="none" aria-hidden="true"><path d="M4 14V4h10M86 4h10v10M96 61v10H86M14 71H4V61"/></svg>
-                        <div class="cam-hud cam-hud-t"><span class="cam-rec"><i></i>${tx('Face mesh', 'شبكة الوجه')} · 468 pts</span><span data-h="fps">— fps</span></div>
-                        <div class="cam-hud cam-hud-b"><span>${tx('Yaw', 'الدوران')} <b data-h="yaw">—</b></span><span>${tx('Pitch', 'الميل')} <b data-h="pitch">—</b></span><span>${tx('Distance', 'المسافة')} <b data-h="dist">—</b></span></div>
-                        <div class="cam-idle">
-                            <svg viewBox="0 0 120 140" class="cam-face" aria-hidden="true"><ellipse cx="60" cy="66" rx="38" ry="50"/><path d="M44 58h8M68 58h8M60 62v14M50 92c6 5 14 5 20 0"/></svg>
-                            <b>${tx('Your camera never leaves this device', 'لا تغادر الكاميرا جهازك')}</b>
-                            <p>${tx('The model runs on-device and the photo is taken automatically once you are framed and still.', 'يعمل النموذج على جهازك، وتُلتقط الصورة تلقائياً عندما تكون في الإطار وثابتاً.')}</p>
-                            <button class="btn btn-primary btn-sm" type="button" data-start>${ico('cam')}${tx('Start camera', 'تشغيل الكاميرا')}</button>
-                        </div>
-                        <p class="cam-status" aria-live="polite"></p>
-                    </div>
+            <div class="x-inv">
+                <section class="iv-edit">
+                    <p class="lab-k">${tx('Line items', 'البنود')}</p>
+                    <div class="iv-rows"></div>
+                    <button type="button" class="iv-add">+ ${tx('Add item', 'إضافة بند')}</button>
+                    <label class="cs-rng"><span>${tx('Discount', 'الخصم')}</span><output data-o="disc"></output><input type="range" min="0" max="30" step="5" data-k="disc"></label>
+                    <div class="seg" role="group"><button type="button" data-v="1">${tx('VAT 5%', 'ضريبة 5%')}</button><button type="button" data-v="0">${tx('No VAT', 'بدون ضريبة')}</button></div>
                 </section>
-                <aside class="cam-side">
-                    <div class="cam-progress"><svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19"/><circle class="cam-ring" cx="22" cy="22" r="19" pathLength="100"/></svg><div><b data-h="ready">0/5</b><small>${tx('checks passing', 'شروط متحققة')}</small></div></div>
-                    <ul class="checks">
-                        <li data-c="face"><i></i>${tx('Face detected', 'تم اكتشاف الوجه')}</li>
-                        <li data-c="center"><i></i>${tx('Centred in the guide', 'في منتصف الإطار')}</li>
-                        <li data-c="size"><i></i>${tx('Right distance', 'مسافة مناسبة')}</li>
-                        <li data-c="front"><i></i>${tx('Facing the camera', 'مواجهة الكاميرا')}</li>
-                        <li data-c="still"><i></i>${tx('Holding still', 'ثبات الصورة')}</li>
-                    </ul>
-                    <figure class="shot" hidden><canvas></canvas><figcaption><b>${tx('Captured automatically', 'التُقطت تلقائياً')}</b><small data-h="meta"></small></figcaption><button class="btn btn-ghost btn-sm" type="button" data-again>${tx('Capture again', 'التقاط مجدداً')}</button></figure>
-                    <p class="lab-note">${tx('MediaPipe Face Landmarker, GPU-accelerated, entirely in the browser — nothing leaves your device.', 'يعمل MediaPipe Face Landmarker بتسريع الرسوميات، كلياً داخل المتصفح — ولا يغادر شيء جهازك.')}</p>
-                </aside>
+                <article class="iv-paper" dir="ltr">
+                    <span class="iv-mark" aria-hidden="true">SAMPLE · نموذج</span>
+                    <header class="iv-head">
+                        <div><b>Tax Invoice</b><small>Al Noor Trading (sample)</small></div>
+                        <div class="iv-ar" dir="rtl"><b>فاتورة ضريبية</b><small>النور للتجارة (نموذج)</small></div>
+                    </header>
+                    <dl class="iv-meta"><div><dt>No. · الرقم</dt><dd class="iv-no"></dd></div><div><dt>Date · التاريخ</dt><dd class="iv-date"></dd></div><div><dt>Currency · العملة</dt><dd>AED</dd></div></dl>
+                    <table class="iv-table"><thead><tr><th>Item · البند</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead><tbody></tbody></table>
+                    <dl class="iv-tot"></dl>
+                </article>
+                <p class="lab-note">${tx('A sample invoice with fictional data. Totals, discount and 5% UAE VAT update as you type, and every label carries both languages — the same layout I set up for clients in Odoo and custom ERP systems.', 'فاتورة نموذجية ببيانات وهمية. يتحدّث المجموع والخصم وضريبة القيمة المضافة 5% أثناء الكتابة، وكل عنوان باللغتين — التصميم نفسه الذي أُعدّه للعملاء في Odoo وأنظمة ERP المخصّصة.')}</p>
             </div>`;
-            const video = $('video', body), ov = $('.cam-ov', body), shot = $('.shot', body);
-            const H = k => $(`[data-h=${k}]`, body), status = s => { $('.cam-status', body).textContent = s; };
-            let hold = 0, last = null, captured = false, frames = 0, fpsT = performance.now();
-
-            async function start() {
-                $('.cam-idle', body).hidden = true;
-                status(tx('Loading the face model…', 'جارٍ تحميل نموذج الوجه…'));
-                try {
-                    if (!landmarker) {
-                        const { FilesetResolver, FaceLandmarker } = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}/vision_bundle.mjs`);
-                        const files = await FilesetResolver.forVisionTasks(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VER}/wasm`);
-                        landmarker = await FaceLandmarker.createFromOptions(files, {
-                            baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task', delegate: 'GPU' },
-                            runningMode: 'VIDEO', numFaces: 1,
-                        });
-                    }
-                    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
-                    video.srcObject = stream;
-                    await video.play();
-                    alive = true; body.dataset.ready = '1';
-                    loop();
-                } catch (err) {
-                    $('.cam-idle', body).hidden = false;
-                    status(err?.name === 'NotAllowedError' ? tx('Camera permission was denied — allow it in the browser to try the demo.', 'تم رفض إذن الكاميرا — اسمح به في المتصفح لتجربة العرض.') : tx('Could not start the camera on this device.', 'تعذّر تشغيل الكاميرا على هذا الجهاز.'));
-                }
-            }
-            function loop() {
-                if (!alive) return;
-                raf = requestAnimationFrame(loop);
-                if (video.readyState < 2) return;
-                frames++;
-                const now = performance.now();
-                if (now - fpsT > 500) { H('fps').textContent = `${Math.round(frames * 1000 / (now - fpsT))} fps`; frames = 0; fpsT = now; }
-                const dpr = devicePixelRatio || 1, w = ov.width = ov.clientWidth * dpr, h = ov.height = ov.clientHeight * dpr, g = ov.getContext('2d');
-                // map video → stage with object-fit: cover, mirrored
-                const vw = video.videoWidth, vh = video.videoHeight, s = Math.max(w / vw, h / vh), ox = (w - vw * s) / 2, oy = (h - vh * s) / 2;
-                const P = p => [w - (ox + p.x * vw * s), oy + p.y * vh * s];
-                const res = landmarker.detectForVideo(video, now), pts = res.faceLandmarks?.[0];
-                const ok = { face: !!pts };
-                const cx = w / 2, cy = h * .48, rx = Math.min(w, h * 1.33) * .19, ry = h * .38;
-                if (pts) {
-                    g.fillStyle = 'rgba(132, 102, 255, .75)';
-                    for (let i = 0; i < pts.length; i += 2) { const [x, y] = P(pts[i]); g.fillRect(x - dpr * .8, y - dpr * .8, dpr * 1.6, dpr * 1.6); }
-                    const xs = pts.map(p => P(p)[0]), ys = pts.map(p => P(p)[1]);
-                    const fx = (Math.min(...xs) + Math.max(...xs)) / 2, fy = (Math.min(...ys) + Math.max(...ys)) / 2, fw = Math.max(...xs) - Math.min(...xs);
-                    const nose = pts[1], le = pts[33], re = pts[263], chin = pts[152], brow = pts[10];
-                    const yaw = ((nose.x - (le.x + re.x) / 2) / Math.abs(re.x - le.x)) * -90;
-                    const pitch = (((nose.y - brow.y) / (chin.y - brow.y)) - .52) * 120;
-                    ok.center = Math.abs(fx - cx) < w * .07 && Math.abs(fy - cy) < h * .1;
-                    ok.size = fw > rx * 1.25 && fw < rx * 2.3;
-                    ok.front = Math.abs(yaw) < 9 && Math.abs(pitch) < 12;
-                    ok.still = last ? Math.hypot(fx - last[0], fy - last[1]) < 2.2 * dpr : false;
-                    last = [fx, fy];
-                    H('yaw').textContent = `${yaw > 0 ? '+' : ''}${yaw.toFixed(0)}°`;
-                    H('pitch').textContent = `${pitch > 0 ? '+' : ''}${pitch.toFixed(0)}°`;
-                    H('dist').textContent = fw > rx * 2.3 ? tx('close', 'قريب') : fw < rx * 1.25 ? tx('far', 'بعيد') : tx('good', 'مناسبة');
-                } else { last = null; ['yaw', 'pitch', 'dist'].forEach(k => { H(k).textContent = '—'; }); }
-                const keys = ['face', 'center', 'size', 'front', 'still'];
-                keys.forEach(k => $(`[data-c=${k}]`, body).classList.toggle('ok', !!ok[k]));
-                const passing = keys.filter(k => ok[k]).length;
-                H('ready').textContent = `${passing}/5`;
-                const all = passing === 5;
-                hold = captured ? hold : all ? Math.min(hold + 1 / 40, 1) : Math.max(hold - 1 / 15, 0);
-                $('.cam-ring', body).style.strokeDashoffset = 100 - (captured ? 100 : hold * 100);
-                g.lineWidth = 2.5 * dpr; g.setLineDash(all ? [] : [8 * dpr, 7 * dpr]);
-                g.strokeStyle = all ? '#2fbf6c' : 'rgba(255,255,255,.7)';
-                g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
-                if (hold > 0) { g.strokeStyle = '#2fbf6c'; g.lineWidth = 4 * dpr; g.beginPath(); g.ellipse(cx, cy, rx + 9 * dpr, ry + 9 * dpr, 0, -Math.PI / 2, -Math.PI / 2 + hold * Math.PI * 2); g.stroke(); }
-                if (captured) return;
-                status(!ok.face ? tx('Look at the camera', 'انظر إلى الكاميرا') : !ok.size ? tx('Move a little closer or further', 'اقترب قليلاً أو ابتعد') : !ok.center ? tx('Centre your face in the oval', 'ضع وجهك في منتصف الإطار') : !ok.front ? tx('Face the camera straight on', 'واجه الكاميرا مباشرة') : hold < 1 ? tx('Hold still…', 'اثبت قليلاً…') : '');
-                if (hold >= 1) {
-                    captured = true;
-                    const c = $('canvas', shot); c.width = vw; c.height = vh;
-                    const cg = c.getContext('2d'); cg.translate(vw, 0); cg.scale(-1, 1); cg.drawImage(video, 0, 0);
-                    H('meta').textContent = `${clock()} · ${vw}×${vh} · ${tx('yaw', 'دوران')} ${H('yaw').textContent} · ${tx('pitch', 'ميل')} ${H('pitch').textContent}`;
-                    shot.hidden = false;
-                    status(tx('Captured — no button pressed', 'التُقطت — دون الضغط على أي زر'));
-                }
-            }
-            $('[data-start]', body).onclick = start;
-            $('[data-again]', body).onclick = () => { captured = false; hold = 0; shot.hidden = true; };
-            if (!navigator.mediaDevices?.getUserMedia) status(tx('This browser has no camera access.', 'هذا المتصفح لا يدعم الوصول إلى الكاميرا.'));
+            const money = v => fmt(v, 2);
+            const rowsEl = $('.iv-rows', body);
+            const drawRows = () => {
+                rowsEl.innerHTML = st.rows.map((r, i) => `<div class="iv-row">
+                    <input type="text" data-i="${i}" data-f="en" dir="ltr" value="${esc(r.en)}" aria-label="${tx('Item (English)', 'البند بالإنجليزية')}">
+                    <input type="text" data-i="${i}" data-f="ar" dir="rtl" value="${esc(r.ar)}" aria-label="${tx('Item (Arabic)', 'البند بالعربية')}">
+                    <input type="number" min="0" step="1" data-i="${i}" data-f="q" value="${r.q}" aria-label="${tx('Quantity', 'الكمية')}">
+                    <input type="number" min="0" step="50" data-i="${i}" data-f="p" value="${r.p}" aria-label="${tx('Price', 'السعر')}">
+                    <button type="button" class="iv-del" data-del="${i}" aria-label="${tx('Remove', 'حذف')}">×</button></div>`).join('');
+                $$('input', rowsEl).forEach(inp => { inp.oninput = () => { const r = st.rows[inp.dataset.i], f = inp.dataset.f; r[f] = f === 'q' || f === 'p' ? Math.max(0, +inp.value || 0) : inp.value; draw(); }; });
+                $$('[data-del]', rowsEl).forEach(b => { b.onclick = () => { if (st.rows.length > 1) { st.rows.splice(+b.dataset.del, 1); drawRows(); draw(); } }; });
+            };
+            const draw = () => {
+                const sub = st.rows.reduce((s, r) => s + r.q * r.p, 0), disc = sub * st.disc / 100, net = sub - disc, vat = st.vat ? net * .05 : 0;
+                $('.iv-no', body).textContent = num();
+                $('.iv-date', body).textContent = dubaiNow().toLocaleDateString('en-GB');
+                $('.iv-table tbody', body).innerHTML = st.rows.map(r => `<tr><td><span>${esc(r.en)}</span><small dir="rtl">${esc(r.ar)}</small></td><td>${fmt(r.q)}</td><td>${money(r.p)}</td><td>${money(r.q * r.p)}</td></tr>`).join('');
+                $('.iv-tot', body).innerHTML = [
+                    ['Subtotal · المجموع الفرعي', sub],
+                    st.disc ? [`Discount ${st.disc}% · خصم`, -disc] : null,
+                    [st.vat ? 'VAT 5% · ضريبة القيمة المضافة' : 'VAT · الضريبة', vat],
+                    ['Total · الإجمالي', net + vat, 'tot'],
+                ].filter(Boolean).map(([l, v, c]) => `<div class="${c || ''}"><dt>${l}</dt><dd>${money(v)}</dd></div>`).join('');
+                $('[data-k=disc]', body).value = st.disc;
+                $('[data-o=disc]', body).textContent = st.disc + '%';
+                $$('[data-v]', body).forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === +st.vat)));
+            };
+            $('.iv-add', body).onclick = () => { st.rows.push({ en: 'New item', ar: 'بند جديد', q: 1, p: 500 }); drawRows(); draw(); };
+            $('[data-k=disc]', body).oninput = e => { st.disc = +e.target.value; draw(); };
+            $$('[data-v]', body).forEach(b => { b.onclick = () => { st.vat = b.dataset.v === '1'; draw(); }; });
+            drawRows(); draw();
         },
-        unmount: stop,
+        unmount() {},
     };
 })();
 
 /* =========================================================
-   3. Live admin dashboard (simulated stream)
+   3. Booking flow — service, day, slot, WhatsApp-style confirmation
    ========================================================= */
-const dashboard = (() => {
-    let timer, st;
-    const seed = n => Array.from({ length: n }, (_, i) => 18 + Math.sin(i / 6) * 5 + rand(-3, 3));
+const booking = (() => {
+    const SERVICES = [
+        { k: 'oil', en: 'Oil & filter change', ar: 'تغيير الزيت والفلتر', min: 30, aed: 180 },
+        { k: 'ac', en: 'AC service', ar: 'صيانة المكيّف', min: 45, aed: 250 },
+        { k: 'brake', en: 'Brake check', ar: 'فحص الفرامل', min: 40, aed: 150 },
+        { k: 'full', en: 'Full inspection', ar: 'فحص شامل', min: 60, aed: 350 },
+    ];
+    const st = { svc: 'oil', day: 0, slot: null, name: '', done: null };
+    // a deterministic "already booked" pattern so the grid looks real
+    const taken = (d, i) => ((d * 7 + i * 3) % 5 === 0);
+    const days = () => { const out = [], base = dubaiNow(); for (let i = 0; i < 6; i++) { const d = new Date(base); d.setDate(base.getDate() + i + 1); out.push(d); } return out; };
+    const slots = () => { const out = []; for (let m = 9 * 60; m <= 17 * 60 + 30; m += 30) out.push(String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')); return out; };
+    const dayName = d => d.toLocaleDateString(ar() ? 'ar-AE' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'short', numberingSystem: 'latn' });
     return {
-        file: 'dashboard.tsx',
-        title: () => tx('Live admin dashboard', 'لوحة إدارة حيّة'),
+        file: 'booking.tsx',
+        title: () => tx('Booking flow + WhatsApp confirmation', 'حجز موعد مع تأكيد واتساب'),
         mount(body) {
-            st = st || {
-                range: 'today', paused: false, series: seed(72),
-                kpi: { users: { v: 184, h: seed(20) }, scans: { v: 1260, h: seed(20) }, rev: { v: 2840, h: seed(20) }, cost: { v: 38.4, h: seed(20) } },
-                byType: { face: 22.1, hand: 9.6, body: 6.7 },
-                cities: [['Dubai', 'دبي', 41], ['Abu Dhabi', 'أبوظبي', 22], ['Sharjah', 'الشارقة', 14], ['Riyadh', 'الرياض', 12], ['Kuwait City', 'مدينة الكويت', 7]],
-                feed: [],
-            };
-            const RANGES = { today: 1, '7d': 7.2, '30d': 29 };
             body.innerHTML = `
-            <div class="x-dash">
-                <nav class="db-side" aria-label="${tx('Admin', 'الإدارة')}">
-                    <span class="db-brand"><i>L</i>Lumen</span>
-                    ${[['grid', tx('Overview', 'نظرة عامة'), 1], ['scan', tx('Scans', 'التحليلات')], ['card', tx('Subscriptions', 'الاشتراكات')], ['chat', tx('Support', 'الدعم')], ['cog', tx('Settings', 'الإعدادات')]]
-                        .map(([i, l, a]) => `<span class="db-nav ${a ? 'on' : ''}">${ico(i)}<b>${l}</b></span>`).join('')}
-                </nav>
-                <div class="db-main">
-                    <header class="db-top"><div><b>${tx('Overview', 'نظرة عامة')}</b><small><i class="dot-live"></i>${tx('Live · simulated data', 'مباشر · بيانات محاكاة')}</small></div>
-                        <div class="seg" role="group">${Object.keys(RANGES).map(r => `<button type="button" data-r="${r}" aria-pressed="${st.range === r}">${{ today: tx('Today', 'اليوم'), '7d': tx('7 days', '7 أيام'), '30d': tx('30 days', '30 يوماً') }[r]}</button>`).join('')}</div>
-                        <button class="db-icon" type="button" data-pause aria-label="${tx('Pause', 'إيقاف مؤقت')}"></button></header>
-                    <div class="db-kpis">${[['users', tx('Active users', 'المستخدمون النشطون')], ['scans', tx('AI scans', 'تحليلات الذكاء')], ['rev', tx('Revenue', 'الإيرادات')], ['cost', tx('AI cost', 'تكلفة الذكاء')]]
-                        .map(([k, l]) => `<div class="db-kpi" data-kpi="${k}"><span>${l}</span><b></b><em></em><div class="db-spark"></div></div>`).join('')}</div>
-                    <div class="db-grid">
-                        <figure class="db-card db-chart"><figcaption><b>${tx('Scans per minute', 'التحليلات في الدقيقة')}</b><small>${tx('hover for details', 'مرّر للتفاصيل')}</small></figcaption><div class="db-canvas"><canvas></canvas><div class="db-tip" hidden></div></div></figure>
-                        <figure class="db-card"><figcaption><b>${tx('AI cost by report', 'تكلفة الذكاء حسب التقرير')}</b></figcaption><div class="donut"></div></figure>
-                        <figure class="db-card"><figcaption><b>${tx('Users by city', 'المستخدمون حسب المدينة')}</b></figcaption><div class="db-bars"></div></figure>
-                        <figure class="db-card"><figcaption><b>${tx('Event stream', 'سجل الأحداث')}</b></figcaption><ol class="db-feed"></ol></figure>
-                    </div>
-                </div>
+            <div class="x-book">
+                <section class="bk-form">
+                    <header class="bk-brand"><i>S</i><div><b>Swift Auto Care</b><small>${tx('Sample garage · Al Quoz, Dubai', 'كراج نموذجي · القوز، دبي')}</small></div></header>
+                    <p class="lab-k">1 · ${tx('Service', 'الخدمة')}</p><div class="bk-svcs"></div>
+                    <p class="lab-k">2 · ${tx('Day', 'اليوم')}</p><div class="bk-days"></div>
+                    <p class="lab-k">3 · ${tx('Time', 'الوقت')}</p><div class="bk-slots"></div>
+                    <div class="bk-foot"><input type="text" class="bk-name" placeholder="${tx('Your name', 'اسمك')}" maxlength="30"><button type="button" class="btn btn-primary bk-go">${tx('Confirm booking', 'تأكيد الحجز')}</button></div>
+                </section>
+                <section class="bk-phone" aria-live="polite"><div class="bk-chat"></div></section>
+                <p class="lab-note">${tx('A fictional garage. Pick a service, a day and a free slot: the summary updates live and the confirmation arrives the way a customer would see it on WhatsApp — with a calendar file they can save.', 'كراج وهمي. اختر خدمة ويوماً وموعداً متاحاً: يتحدّث الملخص فوراً ويصل التأكيد كما يراه العميل على واتساب — مع ملف تقويم يمكنه حفظه.')}</p>
             </div>`;
-            const canvas = $('canvas', body), tip = $('.db-tip', body), mul = () => RANGES[st.range];
-            const pauseBtn = $('[data-pause]', body);
-            const setPause = () => { pauseBtn.innerHTML = ico(st.paused ? 'play' : 'pause'); pauseBtn.setAttribute('aria-label', st.paused ? tx('Resume', 'استئناف') : tx('Pause', 'إيقاف مؤقت')); };
-            pauseBtn.onclick = () => { st.paused = !st.paused; setPause(); };
-            setPause();
-            $$('[data-r]', body).forEach(b => { b.onclick = () => { st.range = b.dataset.r; $$('[data-r]', body).forEach(x => x.setAttribute('aria-pressed', x === b)); render(); draw(); }; });
-            const EVENTS = () => [[tx('Face scan completed', 'اكتمل تحليل وجه'), 'scan'], [tx('Hand & nail report', 'تقرير يد وأظافر'), 'scan'], [tx('Subscription started', 'بدء اشتراك'), 'card'], [tx('Support chat opened', 'فتح محادثة دعم'), 'chat'], [tx('Body analysis', 'تحليل جسم'), 'scan']];
-
-            function render() {
-                const m = mul(), K = st.kpi;
-                const vals = { users: fmt(K.users.v * (st.range === 'today' ? 1 : 5.6 * m / 7.2)), scans: fmt(K.scans.v * m), rev: '$' + fmt(K.rev.v * m), cost: '$' + fmt(K.cost.v * m, 2) };
-                Object.entries(K).forEach(([k, o]) => {
-                    const card = $(`[data-kpi=${k}]`, body), d = ((o.h.at(-1) - o.h[0]) / o.h[0] * 100);
-                    $('b', card).textContent = vals[k];
-                    const em = $('em', card); em.textContent = `${d >= 0 ? '▲' : '▼'} ${Math.abs(d).toFixed(1)}%`; em.className = (k === 'cost' ? d <= 0 : d >= 0) ? 'up' : 'down';
-                    $('.db-spark', card).innerHTML = spark(o.h);
-                });
-                const parts = [['face', tx('Face', 'الوجه'), '#5006fd'], ['hand', tx('Hand & nails', 'اليد والأظافر'), '#8466ff'], ['body', tx('Body', 'الجسم'), '#c9c7df']];
-                const tot = parts.reduce((a, [k]) => a + st.byType[k], 0);
-                let acc = 0;
-                const arcs = parts.map(([k, , c]) => { const f = st.byType[k] / tot, s = `<circle r="15.9" cx="20" cy="20" pathLength="100" stroke="${c}" stroke-dasharray="${(f * 100 - .8).toFixed(2)} 100" stroke-dashoffset="${(-acc * 100).toFixed(2)}"/>`; acc += f; return s; }).join('');
-                $('.donut', body).innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true"><circle r="15.9" cx="20" cy="20" class="donut-bg"/>${arcs}<text x="20" y="19" class="d-v">$${fmt(tot * m, 0)}</text><text x="20" y="25" class="d-l">${tx('total', 'الإجمالي')}</text></svg>
-                    <ul>${parts.map(([k, n, c]) => `<li><i style="background:${c}"></i>${n}<b>${Math.round(st.byType[k] / tot * 100)}%</b></li>`).join('')}</ul>`;
-                const ct = st.cities.reduce((a, c) => a + c[2], 0);
-                $('.db-bars', body).innerHTML = st.cities.map(c => `<div class="db-bar"><span>${ar() ? c[1] : c[0]}</span><i style="--w:${c[2] / ct * 100}%"></i><b>${Math.round(c[2] / ct * 100)}%</b></div>`).join('');
-                $('.db-feed', body).innerHTML = st.feed.map(f => `<li>${ico(f.icon)}<span>${esc(f.label)}<small>${esc(f.city)}</small></span><time>${f.t}</time></li>`).join('') || `<li class="empty">${tx('Waiting for events…', 'بانتظار الأحداث…')}</li>`;
-            }
-            let hoverI = -1;
-            function draw() {
-                const dpr = devicePixelRatio || 1, w = canvas.width = canvas.clientWidth * dpr, h = canvas.height = canvas.clientHeight * dpr;
-                const g = canvas.getContext('2d'), s = st.series.map(v => v * mul()), max = Math.max(...s) * 1.18, padL = 34 * dpr, padB = 18 * dpr, pad = 6 * dpr;
-                g.clearRect(0, 0, w, h);
-                g.font = `${10 * dpr}px ${css('--font') || 'sans-serif'}`; g.fillStyle = css('--muted');
-                g.strokeStyle = css('--line'); g.lineWidth = dpr;
-                for (let i = 0; i <= 3; i++) {
-                    const y = pad + (h - pad - padB) * i / 3;
-                    g.beginPath(); g.moveTo(padL, y); g.lineTo(w, y); g.stroke();
-                    g.fillText(fmt(max * (1 - i / 3), 0), 0, y + 4 * dpr);
-                }
-                const X = i => padL + (w - padL - pad) * i / (s.length - 1), Y = v => pad + (h - pad - padB) * (1 - v / max);
-                const grad = g.createLinearGradient(0, pad, 0, h); grad.addColorStop(0, 'rgba(80,6,253,.32)'); grad.addColorStop(1, 'rgba(80,6,253,0)');
-                g.beginPath(); s.forEach((v, i) => (i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)))); g.lineTo(X(s.length - 1), h - padB); g.lineTo(X(0), h - padB); g.fillStyle = grad; g.fill();
-                g.beginPath(); s.forEach((v, i) => (i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v)))); g.strokeStyle = css('--accent'); g.lineWidth = 2 * dpr; g.lineJoin = 'round'; g.stroke();
-                const li = hoverI >= 0 ? hoverI : s.length - 1;
-                if (hoverI >= 0) { g.strokeStyle = css('--line-2'); g.lineWidth = dpr; g.beginPath(); g.moveTo(X(li), pad); g.lineTo(X(li), h - padB); g.stroke(); }
-                g.fillStyle = css('--accent'); g.beginPath(); g.arc(X(li), Y(s[li]), 4.5 * dpr, 0, Math.PI * 2); g.fill();
-                g.fillStyle = '#fff'; g.beginPath(); g.arc(X(li), Y(s[li]), 2 * dpr, 0, Math.PI * 2); g.fill();
-                if (hoverI >= 0) {
-                    tip.hidden = false;
-                    const ago = s.length - 1 - hoverI;
-                    tip.innerHTML = `<b>${fmt(s[hoverI], 1)}</b> ${tx('scans/min', 'تحليل/د')}<small>${ago ? tx(`${ago} min ago`, `قبل ${ago} د`) : tx('now', 'الآن')}</small>`;
-                    tip.style.left = `${X(hoverI) / dpr}px`; tip.style.top = `${Y(s[hoverI]) / dpr}px`;
-                } else tip.hidden = true;
-            }
-            canvas.addEventListener('pointermove', e => {
-                const r = canvas.getBoundingClientRect(), padL = 34;
-                hoverI = clamp(Math.round((e.clientX - r.left - padL) / (r.width - padL - 6) * (st.series.length - 1)), 0, st.series.length - 1);
-                draw();
-            });
-            canvas.addEventListener('pointerleave', () => { hoverI = -1; draw(); });
-            function step() {
-                if (st.paused) return;
-                const K = st.kpi;
-                K.users.v = Math.max(90, Math.round(K.users.v + rand(-6, 7)));
-                const n = Math.round(rand(0, 3)); K.scans.v += n; K.cost.v += n * rand(.02, .05);
-                if (Math.random() < .2) K.rev.v += [9, 25, 30][Math.floor(rand(0, 3))];
-                Object.values(K).forEach(o => { o.h.push(Math.max(1, o.h.at(-1) + rand(-2, 2.4))); o.h.shift(); });
-                st.series.push(Math.max(4, st.series.at(-1) + rand(-3, 3.2))); st.series.shift();
-                st.byType[['face', 'face', 'hand', 'body'][Math.floor(rand(0, 4))]] += rand(.01, .04);
-                if (Math.random() < .55) {
-                    const e = EVENTS()[Math.floor(rand(0, 5))], c = st.cities[Math.floor(rand(0, st.cities.length))];
-                    c[2] += 1;
-                    st.feed.unshift({ t: new Date().toLocaleTimeString('en-GB'), label: e[0], icon: e[1], city: ar() ? c[1] : c[0] });
-                    st.feed = st.feed.slice(0, 7);
-                }
-                render(); draw();
-            }
-            render(); draw();
-            timer = setInterval(step, reduceMotion ? 3000 : 1200);
-            this._draw = draw;
-            addEventListener('resize', draw);
+            const svc = () => SERVICES.find(s => s.k === st.svc);
+            const draw = () => {
+                const D = days();
+                $('.bk-svcs', body).innerHTML = SERVICES.map(s => `<button type="button" data-s="${s.k}" aria-pressed="${s.k === st.svc}"><b>${ar() ? s.ar : s.en}</b><small>${s.min} ${tx('min', 'د')} · AED ${s.aed}</small></button>`).join('');
+                $('.bk-days', body).innerHTML = D.map((d, i) => `<button type="button" data-d="${i}" aria-pressed="${i === st.day}">${dayName(d)}</button>`).join('');
+                $('.bk-slots', body).innerHTML = slots().map((t, i) => { const off = taken(st.day, i); return `<button type="button" data-t="${t}" ${off ? 'disabled' : ''} aria-pressed="${t === st.slot}">${t}</button>`; }).join('');
+                $('.bk-go', body).disabled = !st.slot;
+                $$('[data-s]', body).forEach(b => { b.onclick = () => { st.svc = b.dataset.s; st.done = null; draw(); }; });
+                $$('[data-d]', body).forEach(b => { b.onclick = () => { st.day = +b.dataset.d; st.slot = null; st.done = null; draw(); }; });
+                $$('[data-t]', body).forEach(b => { b.onclick = () => { st.slot = b.dataset.t; st.done = null; draw(); }; });
+                chat();
+            };
+            const chat = () => {
+                const s = svc(), d = days()[st.day], who = esc(st.name.trim() || tx('there', 'بك'));
+                const summary = `<div class="wa-card"><div class="wa-rows">
+                    <div><dt>${tx('Service', 'الخدمة')}</dt><dd>${ar() ? s.ar : s.en}</dd></div>
+                    <div><dt>${tx('When', 'الموعد')}</dt><dd>${dayName(d)} · ${st.slot || '—'}</dd></div>
+                    <div><dt>${tx('Duration', 'المدة')}</dt><dd>${s.min} ${tx('min', 'دقيقة')}</dd></div>
+                    <div class="tot"><dt>${tx('Estimate', 'التقدير')}</dt><dd>AED ${s.aed}</dd></div></div></div>`;
+                $('.bk-chat', body).innerHTML = st.done
+                    ? `<div class="wa-msg wa-bot"><div class="wa-bub"><span>${tx(`Hi ${who} 👋 your booking is confirmed.`, `أهلاً ${who} 👋 تم تأكيد حجزك.`)}</span>${summary}
+                        <span class="wa-meta">${ico('check')}${tx('Booking', 'رقم الحجز')} <b>${st.done}</b></span>
+                        <button type="button" class="bk-ics">${tx('Add to calendar (.ics)', 'أضِف إلى التقويم (.ics)')}</button><time>${clock()}</time></div></div>`
+                    : `<div class="wa-day">${tx('Live summary', 'ملخص مباشر')}</div><div class="wa-msg wa-bot"><div class="wa-bub">${summary}<span class="bk-hint">${st.slot ? tx('Looks good — confirm to send it.', 'كل شيء جاهز — أكّد لإرساله.') : tx('Pick a free time slot.', 'اختر موعداً متاحاً.')}</span></div></div>`;
+                const ics = $('.bk-ics', body);
+                if (ics) ics.onclick = () => {
+                    const [h, m] = st.slot.split(':').map(Number), start = new Date(d); start.setHours(h, m, 0, 0);
+                    const end = new Date(start.getTime() + s.min * 60000), f = x => x.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+                    const text = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ZM//Booking demo//EN', 'BEGIN:VEVENT', 'UID:' + st.done + '@demo', 'DTSTAMP:' + f(new Date()), 'DTSTART:' + f(start), 'DTEND:' + f(end), 'SUMMARY:' + s.en + ' — Swift Auto Care (sample)', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+                    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/calendar' })); a.download = 'booking-' + st.done + '.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+                };
+            };
+            $('.bk-name', body).oninput = e => { st.name = e.target.value; if (st.done) chat(); };
+            $('.bk-go', body).onclick = () => { if (!st.slot) return; st.done = 'SAC-' + Math.random().toString(36).slice(2, 7).toUpperCase(); chat(); };
+            draw();
         },
-        unmount() { clearInterval(timer); removeEventListener('resize', this._draw); },
+        unmount() {},
     };
 })();
 
@@ -683,7 +577,7 @@ const cost = (() => {
 /* =========================================================
    Window host
    ========================================================= */
-const DEMOS = { chat: assistant, capture, dashboard, network, rtl, cost };
+const DEMOS = { chat: assistant, invoice, booking, network, rtl, cost };
 const modal = $('#labModal'), bodyEl = $('#labBody');
 let current = null, lastFocus = null;
 
